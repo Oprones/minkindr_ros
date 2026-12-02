@@ -8,7 +8,7 @@
 #include "minkindr_conversions/kindr_msg.h"
 #include "testing_predicates.h"
 
-namespace tf {
+namespace tf2 {
 
 const double kTestTolerance = std::numeric_limits<double>::epsilon() * 3;
 
@@ -18,7 +18,7 @@ TEST(KindrMsgTest, poseKindrToMsgToKindr) {
   Eigen::Vector3d position(Eigen::Vector3d::Random());
   kindr::minimal::QuatTransformation kindr_transform(rotation, position);
 
-  geometry_msgs::Pose msg;
+  geometry_msgs::msg::Pose msg;
   poseKindrToMsg(kindr_transform, &msg);
   kindr::minimal::QuatTransformation output_transform;
   poseMsgToKindr(msg, &output_transform);
@@ -30,12 +30,12 @@ TEST(KindrMsgTest, poseKindrToMsgToKindr) {
 }
 
 TEST(KindrMsgTest, poseKindr2DToMsgToKindr2D) {
-  for(auto const angle_rad : {-0.5, 0.5}) {
+  for (auto const angle_rad : {-0.5, 0.5}) {
     Eigen::Rotation2D<double> rotation(angle_rad);
     const Eigen::Vector2d position = Eigen::Vector2d::Random();
     kindr::minimal::Transformation2D kindr_transform(rotation, position);
 
-    geometry_msgs::Pose msg;
+    geometry_msgs::msg::Pose msg;
     poseKindr2DToMsg(kindr_transform, &msg);
     kindr::minimal::Transformation2D output_transform;
     poseMsgToKindr2D(msg, &output_transform);
@@ -48,7 +48,7 @@ TEST(KindrMsgTest, poseKindr2DToMsgToKindr2D) {
 }
 
 TEST(KindrMsgTest, poseMsgToKindr2DFailsForInvalidInputPose) {
-  geometry_msgs::Pose invalid_position_msg;
+  geometry_msgs::msg::Pose invalid_position_msg;
   invalid_position_msg.position.z = 1.0;
   kindr::minimal::Transformation2D invalid_position_output_transform;
   EXPECT_DEATH(
@@ -56,7 +56,7 @@ TEST(KindrMsgTest, poseMsgToKindr2DFailsForInvalidInputPose) {
           invalid_position_msg, &invalid_position_output_transform),
       "No proper 2D position.");
 
-  geometry_msgs::Pose invalid_rotation_msg;
+  geometry_msgs::msg::Pose invalid_rotation_msg;
   kindr::minimal::Transformation2D invalid_rotation_output_transform;
   const kindr::minimal::RotationQuaternion invalid_2d_rotation(
       kindr::minimal::AngleAxis(0.5, 0.0, 1.0, 0.0));
@@ -72,7 +72,7 @@ TEST(KindrMsgTest, transformKindrToMsgToKindr) {
   Eigen::Vector3d position(Eigen::Vector3d::Random());
   kindr::minimal::QuatTransformation kindr_transform(rotation, position);
 
-  geometry_msgs::Transform msg;
+  geometry_msgs::msg::Transform msg;
   transformKindrToMsg(kindr_transform, &msg);
   kindr::minimal::QuatTransformation output_transform;
   transformMsgToKindr(msg, &output_transform);
@@ -81,13 +81,24 @@ TEST(KindrMsgTest, transformKindrToMsgToKindr) {
       output_transform.getRotation().toImplementation().coeffs(),
       rotation.coeffs(), kTestTolerance);
   EXPECT_NEAR_EIGEN(output_transform.getPosition(), position, kTestTolerance);
+
+  // Reference overload compatibility (used by voxblox_ros).
+  geometry_msgs::msg::Transform msg_ref;
+  transformKindrToMsg(kindr_transform, msg_ref);
+  kindr::minimal::QuatTransformation output_transform_ref;
+  transformMsgToKindr(msg_ref, output_transform_ref);
+  EXPECT_NEAR_EIGEN(
+      output_transform_ref.getRotation().toImplementation().coeffs(),
+      rotation.coeffs(), kTestTolerance);
+  EXPECT_NEAR_EIGEN(
+      output_transform_ref.getPosition(), position, kTestTolerance);
 }
 
 TEST(KindrMsgTest, quaternionKindrToMsgToKindr) {
   Eigen::Quaterniond rotation(Eigen::Vector4d::Random());
   rotation.normalize();
 
-  geometry_msgs::Quaternion msg;
+  geometry_msgs::msg::Quaternion msg;
   quaternionKindrToMsg(rotation, &msg);
   Eigen::Quaterniond output_rotation;
   quaternionMsgToKindr(msg, &output_rotation);
@@ -99,7 +110,7 @@ TEST(KindrMsgTest, quaternionKindrToMsgToKindr) {
 TEST(KindrMsgTest, vectorKindrToMsgToKindr) {
   Eigen::Vector3d position(Eigen::Vector3d::Random());
 
-  geometry_msgs::Vector3 msg;
+  geometry_msgs::msg::Vector3 msg;
   vectorKindrToMsg(position, &msg);
   Eigen::Vector3d output_position;
   vectorMsgToKindr(msg, &output_position);
@@ -107,7 +118,7 @@ TEST(KindrMsgTest, vectorKindrToMsgToKindr) {
   EXPECT_NEAR_EIGEN(output_position, position, kTestTolerance);
 }
 
-}  // namespace tf
+}  // namespace tf2
 
 int main(int argc, char** argv) {
   ::testing::InitGoogleTest(&argc, argv);
